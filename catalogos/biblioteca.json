@@ -1,0 +1,85 @@
+{
+  "nombre": "Biblioteca vecinal",
+  "modulos": [
+    {
+      "id": "circulacion",
+      "nombre": "Circulación",
+      "sinonimos": [
+        "biblioteca",
+        "préstamos"
+      ],
+      "indicadores": [
+        {
+          "id": "devoluciones",
+          "sube": "Una mayor proporción de los libros vuelve a tiempo.",
+          "baja": "Una menor proporción de los libros vuelve a tiempo.",
+          "nombre": "Devoluciones puntuales",
+          "sinonimos": [
+            "devoluciones",
+            "retornos a tiempo",
+            "puntualidad"
+          ],
+          "unidad": "porcentaje",
+          "mide": "La parte de los libros prestados que se devolvió dentro del plazo.",
+          "base": "Libros devueltos a tiempo sobre todos los que vencían ese día, incluso los pendientes.",
+          "simple": "De cada cien libros que debían volver hoy, cuántos volvieron a tiempo.",
+          "sentido": "mayor",
+          "cautela": "Considera las renovaciones al comparar plazos.",
+          "ejemplos": [
+            {
+              "caso": "Lunes",
+              "valor": 84,
+              "referencia": {
+                "tipo": "promedio",
+                "valor": 80
+              }
+            },
+            {
+              "caso": "Viernes",
+              "valor": 89,
+              "referencia": {
+                "tipo": "meta",
+                "valor": 90
+              }
+            }
+          ]
+        },
+        {
+          "id": "reserva",
+          "sube": "Las reservas tardan más días en estar listas.",
+          "baja": "Las reservas tardan menos días en estar listas.",
+          "nombre": "Espera de reservas",
+          "sinonimos": [
+            "reserva",
+            "reservas",
+            "demora de reservas"
+          ],
+          "unidad": "días",
+          "mide": "Los días que pasan en promedio entre reservar un libro y recibir el aviso de disponibilidad.",
+          "base": "Días acumulados sobre las reservas que recibieron aviso en la semana.",
+          "simple": "Cuántos días suele tardar en estar listo un libro reservado.",
+          "sentido": "menor",
+          "cautela": "Distingue los títulos con lista de espera de los disponibles en estante.",
+          "ejemplos": [
+            {
+              "caso": "Semana de verano",
+              "valor": 5,
+              "referencia": {
+                "tipo": "promedio",
+                "valor": 7
+              }
+            },
+            {
+              "caso": "Semana de otoño",
+              "valor": 6,
+              "referencia": {
+                "tipo": "meta",
+                "valor": 4
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

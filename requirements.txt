@@ -1,0 +1,2 @@
+# Python >= 3.11. Solo se utiliza la biblioteca estándar.
+# La aplicación y las pruebas no requieren paquetes de PyPI.

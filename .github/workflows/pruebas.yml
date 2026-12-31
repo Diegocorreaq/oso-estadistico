@@ -1,0 +1,27 @@
+name: Pruebas
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [windows-latest, ubuntu-latest]
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -B -m oso --validar
+      - run: python -B -m oso --validar --catalogo catalogos/biblioteca.json
+      - run: python -B -m unittest discover -s pruebas -v
+      - if: runner.os == 'Windows'
+        run: .\Iniciar.bat --validar

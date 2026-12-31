@@ -1,0 +1,250 @@
+{
+  "nombre": "Atención y entregas",
+  "modulos": [
+    {
+      "id": "tiempos",
+      "nombre": "Tiempos de espera",
+      "sinonimos": [
+        "tiempos",
+        "atención",
+        "atención al público"
+      ],
+      "indicadores": [
+        {
+          "id": "espera",
+          "sube": "Los turnos tardan más minutos en pasar a atención.",
+          "baja": "Los turnos pasan a atención en menos minutos.",
+          "nombre": "Tiempo de espera",
+          "sinonimos": [
+            "espera",
+            "espera media",
+            "tiempo medio de espera",
+            "demora"
+          ],
+          "unidad": "minutos",
+          "mide": "El tiempo medio entre pedir un turno y el inicio de la atención.",
+          "base": "Suma de minutos de espera dividida entre los turnos atendidos del mismo periodo.",
+          "simple": "Es lo que se espera, en promedio, antes de recibir atención.",
+          "sentido": "menor",
+          "cautela": "Comprueba que se cuenten los mismos tipos de turno y que nadie abandone la fila.",
+          "ejemplos": [
+            {
+              "caso": "Lunes",
+              "valor": 12,
+              "referencia": {
+                "tipo": "promedio",
+                "valor": 9
+              }
+            },
+            {
+              "caso": "Viernes",
+              "valor": 6,
+              "referencia": {
+                "tipo": "meta",
+                "valor": 8
+              }
+            }
+          ]
+        },
+        {
+          "id": "volumen",
+          "sube": "Se atienden más turnos en la jornada.",
+          "baja": "Se atienden menos turnos en la jornada.",
+          "nombre": "Volumen atendido",
+          "sinonimos": [
+            "turnos",
+            "volumen",
+            "turnos atendidos"
+          ],
+          "unidad": "cantidad",
+          "mide": "El número de turnos que llegaron a atenderse en una jornada.",
+          "base": "Se cuentan los turnos cerrados con atención. Compara jornadas de igual duración.",
+          "simple": "Cuenta cuántos turnos se atendieron en un día.",
+          "sentido": "contexto",
+          "cautela": "Una cifra baja puede reflejar menos demanda o menos capacidad. Revisa cuántos turnos se pidieron.",
+          "ejemplos": [
+            {
+              "caso": "Lunes",
+              "valor": 38,
+              "referencia": {
+                "tipo": "promedio",
+                "valor": 45
+              }
+            },
+            {
+              "caso": "Viernes",
+              "valor": 52,
+              "referencia": {
+                "tipo": "meta",
+                "valor": 50
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "entregas",
+      "nombre": "Entregas",
+      "sinonimos": [
+        "envíos",
+        "reparto"
+      ],
+      "indicadores": [
+        {
+          "id": "cumplimiento",
+          "sube": "Una mayor proporción de pedidos llega a tiempo.",
+          "baja": "Una menor proporción de pedidos llega a tiempo.",
+          "nombre": "Cumplimiento de entregas",
+          "sinonimos": [
+            "cumplimiento",
+            "entregas a tiempo",
+            "entregas puntuales",
+            "puntualidad",
+            "cumplimiento de las entregas"
+          ],
+          "unidad": "porcentaje",
+          "mide": "La proporción de pedidos que se entregaron dentro del plazo acordado.",
+          "base": "Pedidos puntuales sobre todos los que vencían en el periodo, incluidos los pendientes.",
+          "simple": "De cada cien pedidos que debían llegar, cuántos llegaron a tiempo.",
+          "sentido": "mayor",
+          "cautela": "Compara plazos y tipos de envío equivalentes. Un cambio de ruta puede alterar el resultado.",
+          "ejemplos": [
+            {
+              "caso": "Lunes",
+              "valor": 92,
+              "referencia": {
+                "tipo": "promedio",
+                "valor": 85
+              }
+            },
+            {
+              "caso": "Viernes",
+              "valor": 88,
+              "referencia": {
+                "tipo": "meta",
+                "valor": 95
+              }
+            }
+          ]
+        },
+        {
+          "id": "retraso",
+          "sube": "Los pedidos con retraso tardan más horas en llegar.",
+          "baja": "Los pedidos con retraso tardan menos horas en llegar.",
+          "nombre": "Retraso medio",
+          "sinonimos": [
+            "retraso",
+            "retrasos",
+            "demora de entrega"
+          ],
+          "unidad": "horas",
+          "mide": "El tiempo medio de retraso solo entre los pedidos que llegaron tarde.",
+          "base": "Horas acumuladas después del plazo divididas entre las entregas tardías. Sin retrasos, la media no se define.",
+          "simple": "Si un pedido llegó tarde, cuántas horas extra se esperó en promedio.",
+          "sentido": "menor",
+          "cautela": "Revisa también cuántas entregas llegaron tarde. El promedio oculta la frecuencia.",
+          "ejemplos": [
+            {
+              "caso": "Lunes",
+              "valor": 3,
+              "referencia": {
+                "tipo": "promedio",
+                "valor": 4
+              }
+            },
+            {
+              "caso": "Viernes",
+              "valor": 5,
+              "referencia": {
+                "tipo": "meta",
+                "valor": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "calidad",
+      "nombre": "Calidad de registros",
+      "sinonimos": [
+        "calidad",
+        "registros",
+        "calidad de los registros"
+      ],
+      "indicadores": [
+        {
+          "id": "incompletos",
+          "sube": "Más registros por cada cien revisados tienen datos pendientes.",
+          "baja": "Menos registros por cada cien revisados tienen datos pendientes.",
+          "nombre": "Registros incompletos",
+          "sinonimos": [
+            "incompletos",
+            "registro incompleto",
+            "campos faltantes"
+          ],
+          "unidad": "porcentaje",
+          "mide": "La proporción de registros a los que les falta al menos un campo obligatorio.",
+          "base": "Registros incompletos sobre el total revisado, contando una vez cada registro.",
+          "simple": "De cada cien registros revisados, cuántos tienen algún dato obligatorio en blanco.",
+          "sentido": "menor",
+          "cautela": "Verifica que los campos exigidos y la selección de la muestra sean los mismos.",
+          "ejemplos": [
+            {
+              "caso": "Lunes",
+              "valor": 7,
+              "referencia": {
+                "tipo": "promedio",
+                "valor": 10
+              }
+            },
+            {
+              "caso": "Viernes",
+              "valor": 6,
+              "referencia": {
+                "tipo": "meta",
+                "valor": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "duplicados",
+          "sube": "Aparecen más copias adicionales por cada cien registros.",
+          "baja": "Aparecen menos copias adicionales por cada cien registros.",
+          "nombre": "Registros duplicados",
+          "sinonimos": [
+            "duplicados",
+            "duplicación",
+            "registro duplicado"
+          ],
+          "unidad": "porcentaje",
+          "mide": "La proporción de copias sobrantes que repiten un registro ya contado.",
+          "base": "Copias adicionales sobre todos los registros revisados. Se excluye la primera aparición del numerador.",
+          "simple": "De cada cien registros, cuántos sobran por estar repetidos.",
+          "sentido": "menor",
+          "cautela": "Mantén el mismo criterio para identificar copias. Una coincidencia de nombres no basta.",
+          "ejemplos": [
+            {
+              "caso": "Lunes",
+              "valor": 4,
+              "referencia": {
+                "tipo": "promedio",
+                "valor": 2
+              }
+            },
+            {
+              "caso": "Viernes",
+              "valor": 1,
+              "referencia": {
+                "tipo": "meta",
+                "valor": 2
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
