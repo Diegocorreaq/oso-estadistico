@@ -6,6 +6,10 @@ Aprende a leer un indicador, comparar un resultado con su referencia y distingui
 
 ![El Oso explica el tiempo de espera y compara 12 minutos ficticios con un promedio de 9](docs/demo.png)
 
+## Novedades de la versión 0.2.0
+
+El Oso reconoce pedidos combinados, permite elegir opciones por posición y distingue cifras de una práctica de una solicitud de cálculo personal. Si una tarea queda fuera del chat, puedes aceptar el ejemplo ofrecido con «Sí» o pedir «Mejor explícame eso».
+
 ## Empezar en Windows
 
 Necesitas **Python 3.11 o posterior** y un navegador moderno con JavaScript. Basta una CPU convencional. No se requiere GPU, modelos, claves ni paquetes adicionales. El programa no necesita Internet después de obtener los archivos y Python.
@@ -26,7 +30,7 @@ python3 --version
 python3 -B -m oso --abrir
 ```
 
-Si el navegador no se abre, copia la URL impresa. Ctrl+C detiene el servidor. Estos comandos se ofrecen para Linux. La validación local de esta primera versión se hizo en Windows.
+Si el navegador no se abre, copia la URL impresa. Ctrl+C detiene el servidor. Las pruebas locales de esta versión se hicieron en Windows. La integración continua incluye Windows y Linux.
 
 ## Prueba esta conversación
 
@@ -39,7 +43,23 @@ Si el navegador no se abre, copia la URL impresa. Ctrl+C detiene el servidor. Es
 | Vuelve al primero | Recupera el lunes con las mismas cifras. |
 | Más sencillo | Una definición breve del indicador. |
 
-Para probar dos pedidos juntos, escribe «Explica el cumplimiento de entregas y dame un ejemplo de registros incompletos». Puedes cambiar de tema con «Ahora veamos calidad», corregir con «Me refería a entregas» y regresar con «Vuelve al módulo anterior». Cuando haya dos indicadores posibles, elige uno por su nombre.
+Para probar dos pedidos juntos, escribe «Explica el cumplimiento de entregas y dame un ejemplo de registros incompletos». Puedes cambiar de tema con «Ahora veamos calidad», corregir con «Me refería a entregas» y regresar con «Vuelve al módulo anterior». Cuando el Oso te ofrezca varios indicadores, elige uno por nombre o posición.
+
+## Sigue una misma idea
+
+Empieza una conversación nueva y prueba esta secuencia.
+
+| Escribe | Qué observar |
+| --- | --- |
+| Dame un ejemplo de calidad | El Oso ofrece dos indicadores. |
+| La segunda | Muestra un ejercicio de registros duplicados. |
+| Envía el gráfico por correo | Explica el límite y ofrece retomar el ejemplo. |
+| Sí | Recupera el ejercicio con sus cifras. |
+| ¿Qué representa el 4 en el ejemplo? | Distingue el valor observado de su referencia. |
+
+También puedes preguntar «¿Por mil requiere mil casos?» o «Si la espera baja, ¿se cumple la meta?». El Oso explica la escala o el criterio de comparación. Suponer que un indicador bajó no basta para saber si alcanzó una meta.
+
+Al escribir «reiniciar» el Oso olvida las selecciones y ejercicios, aunque el texto anterior sigue visible. **Nueva conversación** también limpia la pantalla.
 
 ## Usa tu propio catálogo
 

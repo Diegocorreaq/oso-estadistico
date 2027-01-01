@@ -2,6 +2,12 @@
 
 Usa una carpeta recién extraída o un clon local sin cambios. No hace falta conexión para las pruebas. `requirements.txt` declara que no se instalan paquetes. Un entorno sin pip permite comprobarlo.
 
+## Comprobar la conversación
+
+Las pruebas de [lectura](../pruebas/test_lectura.py) comprueban el orden de las solicitudes, los límites de una consulta mixta, la selección por posición, el reinicio y la conservación del ejemplo. Las pruebas de [evidencia](../pruebas/test_evidencia.py) cubren referencias, igualdad, cifras ambiguas, escalas y fichas editadas.
+
+Para una comprobación manual en el catálogo de demostración, pide «Ejemplo de calidad», elige «La segunda» e intenta «Envía el gráfico». Prueba **Retomar ejemplo** y verifica que se recuperan las mismas cifras. Pide «Calcula mi porcentaje con 27 y 42» y elige **Explicar la base**. Debes obtener una explicación de qué registros se cuentan. Cambia al catálogo de biblioteca, abre «Ejemplo de circulación» y comprueba que «la segunda» lleva a la espera de reservas en días.
+
 ## Windows con PowerShell
 
 ```powershell

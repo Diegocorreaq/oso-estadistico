@@ -2,9 +2,11 @@
 import re
 
 from .catalogo import normalizar
+from .evidencia import aportar, buscar_caso, escala, es_consulta, igualdad
+from .lectura import contiene, interpretar
 from .respuestas import CONCEPTOS, bloque, ejercicio, explicar
 
-EJERCICIOS = {"ejemplo", "primero", "previo", "repite", "otro"}
+EJERCICIOS = {"ejemplo", "primero", "segundo", "ultimo", "previo", "repite", "otro"}
 ACCIONES = EJERCICIOS | {"ficha", "simple", "mayor", "menor", "mayor_meta",
                         "menor_meta", "referencia", "interpretar", "base", "sube", "baja"}
 
@@ -19,7 +21,12 @@ def estado_nuevo(cat, datos):
             raise ValueError("Estado inválido. Inicia otra conversación.")
 
     comprobar(isinstance(datos, dict) and
-              set(datos) == {"actual", "anterior", "ejercicios", "pendiente"})
+              set(datos) - {"oferta"} == {"actual", "anterior", "ejercicios", "pendiente"})
+    if "oferta" in datos:
+        oferta = datos["oferta"]
+        comprobar(isinstance(oferta, list) and len(oferta) == 2
+                  and all(isinstance(x, str) for x in oferta)
+                  and oferta[0] in cat.fichas and oferta[1] in ("ejemplo", "repite"))
     for campo in ("actual", "anterior"):
         clave = datos[campo]
         comprobar(isinstance(clave, str) and (not clave or clave in cat.grupos))
@@ -37,46 +44,11 @@ def estado_nuevo(cat, datos):
     return {**datos, "ejercicios": dict(memoria)}
 
 
-def contiene(texto, opciones):
-    return bool(re.search(r"\b(?:" + opciones + r")\b", texto))
-
-
-def dividir(cat, mensaje):
-    # Sustituir nombres completos primero protege expresiones como «Altas y bajas».
-    nombres = sorted(cat.alias, key=len, reverse=True)
-    patron = re.compile(r"\b(?:" + "|".join(map(re.escape, nombres)) + r")\b")
-    for frase in re.split(r"[;¿?¡!.,\n]+", mensaje):
-        plano = normalizar(frase)
-        marcado = patron.sub(lambda m: "@" + cat.alias[m[0]], plano)
-        for parte in re.split(r"\b(?:y|pero|luego|ademas|tambien|despues)\b", marcado):
-            parte = parte.strip()
-            if not parte or parte in ("hola", "por favor", "gracias", "ahora", "no"):
-                continue
-            ids = list(dict.fromkeys(re.findall(r"@(\w+)", parte)))
-            # «Cumplimiento de entregas» debe elegir la ficha dentro del módulo.
-            grupos = {cat.grupos[k] for k in ids if k in cat.fichas}
-            destinos = [k for k in ids if k not in grupos]
-            yield re.sub(r"@\w+", " ", parte).strip(), destinos
-
-
-def limite(t):
-    if contiene(t, r"diagnostic\w*|diagnosis|receta\w*|tratamiento\w*"):
-        return "No doy diagnósticos ni recomendaciones personales."
-    if contiene(t, r"datos? reales?|datos? actuales?|hoy|en vivo|mis datos|"
-                   r"(?:valor|dato|resultado|cifra|promedio|porcentaje|cantidad) (?:actual|real)|"
-                   r"conect\w*|consulta la base|en mi (?:empresa|equipo|negocio)"):
-        return "No accedo a datos reales ni a sistemas externos."
-    if contiene(t, r"(?:invent\w*|fij\w*|propon\w*|recomiend\w*|dame|establece|sugier\w*|"
-                   r"deberia ser|debe ser|asign\w*|cual es) (?:mi |una |la )?meta|mi meta|meta real"):
-        return "No fijo metas. Una meta debe acordarse antes de evaluar."
-    operacion = re.sub(r"\bcomo se calcula\b", "", t)
-    if (re.search(r"\d", t) or contiene(operacion, r"calcula|calculame|calcularme|suma|divide|"
-                                                 r"mi resultado|mi porcentaje|haz la cuenta|con mis cifras")):
-        return "No calculo resultados con cifras personales."
-    return ""
-
-
 def intencion(t):
+    if contiene(t, "segundo|segunda"):
+        return "segundo"
+    if contiene(t, "ultimo|ultima") and contiene(t, "ejemplo|ejercicio"):
+        return "ultimo"
     if contiene(t, "primero|primer|primera|inicial"):
         return "primero"
     if contiene(t, "anterior|previo") and contiene(t, "ejemplo|ejercicio|repite|repetir"):
@@ -99,7 +71,9 @@ def intencion(t):
         return "mayor_meta" if contiene(t, "meta|objetivo") else "mayor"
     if abajo:
         return "menor_meta" if contiene(t, "meta|objetivo") else "menor"
-    if contiene(t, r"base|unidad\w*|formula|denominador|como se calcula|como calcular"):
+    if contiene(t, r"base|unidad\w*|formula|denominador|numerador|como se calcula|como calcular|"
+                   r"como se obtiene|que se cuenta|entran|incluye\w*|que se excluye|que se divide|"
+                   r"que se suma|que va arriba|que va abajo|se cuentan|se consideran"):
         return "base"
     if contiene(t, r"interpret\w*|compar\w*|favorable|conviene|es mejor"):
         return "interpretar"
@@ -122,7 +96,7 @@ def elegir(cat, estado, clave):
         estado["actual"] = clave
 
 
-def resolver(cat, estado, clave, accion):
+def resolver(cat, estado, clave, accion, texto=""):
     if clave in cat.modulos:
         modulo = cat.modulos[clave]
         opciones = modulo["indicadores"]
@@ -139,69 +113,189 @@ def resolver(cat, estado, clave, accion):
             accion = pendiente[1]
         estado["pendiente"] = []
     ficha = cat.fichas[clave]
+    # Solo elegir una práctica cambia el cursor. Una pregunta sobre sus cifras es de lectura.
+    if accion == "ejemplo" and contiene(texto, r"muestra\w*|ensena\w*|dame|quiero ver|ponme|ver el"):
+        caso = buscar_caso(ficha, texto, estado["ejercicios"])
+        if caso is None:
+            nombres = [e for e in ficha["ejemplos"] if contiene(texto, normalizar(e["caso"]))]
+            if len(nombres) == 1 and not re.search(r"\d", texto):
+                caso = nombres[0]
+        if caso is not None:
+            return ejercicio(ficha, accion, estado["ejercicios"], ficha["ejemplos"].index(caso))
+    detalle = aportar(ficha, accion, texto, estado["ejercicios"])
+    if detalle:
+        return detalle
     if accion in EJERCICIOS:
         return ejercicio(ficha, accion, estado["ejercicios"])
     return explicar(ficha, accion)
+
+
+LIMITES = {
+    "salud": "No doy diagnósticos ni recomendaciones personales.",
+    "personal": "No calculo ni verifico resultados con cifras personales.",
+    "meta": "No fijo metas reales. Hay que acordar el objetivo y el criterio antes de evaluar.",
+    "datos": "No consulto datos reales ni sistemas en vivo. No calculo resultados particulares.",
+    "envio": "No puedo enviar, descargar ni preparar archivos.",
+    "acceso": "No puedo acceder a cuentas, permisos ni sistemas externos.",
+    "externo": "No puedo realizar esa tarea. Puedo ayudarte a leer indicadores y sus referencias.",
+}
+ORDEN = {"primer": 0, "primero": 0, "primera": 0, "segundo": 1, "segunda": 1,
+         "tercero": 2, "tercera": 2, "ultimo": -1, "ultima": -1}
+
+
+def reconducir(cat, estado, clase, destino):
+    """La oferta no reemplaza la ficha ni el ejercicio que se está viendo."""
+    clave = destino if destino in cat.fichas else estado["actual"]
+    if clave not in cat.fichas:
+        grupo = destino if destino in cat.modulos else next(iter(cat.modulos))
+        clave = cat.modulos[grupo]["indicadores"][0]["id"]
+    ficha = cat.fichas[clave]
+    repite = clave in estado["ejercicios"]
+    estado["oferta"] = [clave, "repite" if repite else "ejemplo"]
+    razon = LIMITES[clase]
+    if clase == "personal":
+        razon += " Puedo explicarte la base del indicador."
+    elif clase == "datos":
+        razon += " Puedo enseñarte a interpretar una referencia ficticia."
+    verbo = "retomar el" if repite else "ver un"
+    return bloque("Alcance del Oso", f'{razon} ¿Quieres {verbo} ejemplo de {ficha["nombre"]}?')
+
+
+def ordinal(texto):
+    m = re.fullmatch(r"(?:(?:prefiero|elijo|quiero|mejor|muestrame|dame) )?"
+                     r"(?:(?:el|la|opcion|la opcion|numero) )?(\w+)"
+                     r"(?: opcion| indicador)?(?: por favor)?", texto)
+    if m:
+        if m[1] in ORDEN:
+            return ORDEN[m[1]]
+        if re.fullmatch("[1-9][0-9]?", m[1]):
+            return int(m[1]) - 1
+    return None
+
+
+def continuar(cat, estado, texto):
+    """Solo se resuelven ordinales contra las opciones mostradas o un ejercicio."""
+    pendiente = estado["pendiente"]
+    indice = ordinal(texto)
+    if pendiente and indice is not None:
+        modulo, accion = pendiente
+        opciones = cat.modulos[modulo]["indicadores"]
+        if indice >= len(opciones):
+            return resolver(cat, estado, modulo, accion)
+        estado.pop("oferta", None)
+        return resolver(cat, estado, opciones[indice]["id"], accion)
+    if "oferta" in estado and re.fullmatch(
+            r"(?:si |mejor )?(?:si|vale|dale|claro|muestrame|muestramelo|adelante|"
+            r"el primero|explica(?:me|melo)?(?: eso)?|ver el ejemplo|quiero verlo)"
+            r"(?: por favor)?", texto):
+        clave, accion = estado.pop("oferta")
+        return resolver(cat, estado, clave, "base" if "explica" in texto else accion)
+    return None
+
+
+def seguimiento(texto, accion):
+    """Evitar responder sobre una ficha anterior si se pidió un tema desconocido."""
+    if contiene(texto, r"al ejemplo|al ejercicio|lo anterior|al tema|la practica|vuelve|"
+                       r"volver|regresa|retoma|sigamos|volvamos"):
+        return True
+    complemento = re.search(r"\b(?:de|del|sobre|mide) (?:(?:el|la|los|las|un|una) )?(\w+)", texto)
+    if complemento and complemento[1] not in {
+        "promedio", "media", "meta", "objetivo", "referencia", "indicador", "ejemplo",
+        "ejercicio", "anterior", "eso", "esto", "nuevo", "primero", "misma", "mismo",
+        "unidad", "base", "comparacion", "forma", "manera", "este", "ese", "calculo",
+    }:
+        return False
+    return accion != "ficha" or contiene(
+        texto, r"explica\w*|que mide|que significa|como funciona|como era|que incluye|"
+               r"que se cuenta|para que sirve|que representa|ese indicador|eso|y ahora")
+
+
+def atender(cat, estado, pedido, anterior, siguiente):
+    """Cada solicitud debe producir al menos un bloque, incluso cuando falta evidencia."""
+    t, destinos = pedido.texto, pedido.destinos
+    if not destinos:
+        aceptada = continuar(cat, estado, t)
+        if aceptada:
+            return [aceptada]
+    accion = intencion(t)
+    if anterior and destinos and t in ("", "el", "la", "las", "los") and not anterior.limite:
+        compartida = intencion(anterior.texto)
+        if compartida in {"base", "simple", "ejemplo", "interpretar"}:
+            accion = compartida
+    if anterior and not destinos and anterior.limite and anterior.destinos:
+        if seguimiento(t, accion):
+            destinos = anterior.destinos
+    clave = destinos[0] if destinos else estado["actual"]
+    ficha = cat.fichas.get(clave)
+    consulta = ficha and es_consulta(ficha, t, estado["ejercicios"])
+    if pedido.limite:
+        # Una meta de la práctica y un objetivo que se pide fijar tienen usos distintos.
+        referencia_ficticia = (consulta and pedido.limite == "meta" and
+                               (contiene(t, "ejemplo|ejercicio|caso") or any(
+                                   contiene(t, normalizar(e["caso"])) for e in ficha["ejemplos"])))
+        if not referencia_ficticia:
+            sugerida = clave or (siguiente.destinos[0] if siguiente and siguiente.destinos else "")
+            return [reconducir(cat, estado, pedido.limite, sugerida)]
+    factor = escala(t)
+    if factor and not consulta and (not destinos or contiene(t, r"100|1000|cien|mil|por ciento|escala")):
+        return [factor]
+    if not consulta and re.search(r"\d", t):
+        if contiene(t, r"ejemplo|caso|ejercicio|representa|significa|referencia|ficticio"):
+            return [bloque("Revisemos el ejemplo",
+                           "¿De qué indicador y ejercicio hablas? Necesito ubicar esas cifras en la ficha.")]
+        if re.search(r"\d+ (?:de |entre |sobre |por )?\d+", t):
+            return [reconducir(cat, estado, "personal", clave)]
+    estado.pop("oferta", None)
+    if not destinos:
+        if not ficha:
+            comparacion = igualdad(t)
+            if comparacion:
+                return [comparacion]
+        if accion == "referencia" and not estado["actual"]:
+            return [bloque("Promedio y meta", CONCEPTOS)]
+        if (accion == "ejemplo" and not estado["actual"] and
+                re.fullmatch(r"(?:dame|muestrame|ponme|quiero|ver) (?:un )?(?:ejemplo|ejercicio)", t)):
+            destinos = (next(iter(cat.fichas)),)
+        elif (accion == "ficha" and "anterior" in t and not contiene(t, "modulo|tema")
+              and estado["actual"] in estado["ejercicios"]):
+            accion = "previo"
+        elif accion == "ficha" and contiene(t, r"(?:modulo|tema|indicador) anterior|"
+                                               r"anterior|volver|regresa|vuelve|retoma|volvamos"):
+            if contiene(t, r"ejercicio|ejemplo|caso") and ficha:
+                accion = "repite"
+            elif not consulta:
+                if not estado["anterior"]:
+                    return [orientar(cat, "Todavía no hay otro módulo. ¿Cuál abrimos?")]
+                destinos = (estado["anterior"],)
+        if not destinos and not estado["actual"] and siguiente and t in (
+                "explica", "explicame", "que mide"):
+            destinos = siguiente.destinos
+        if not destinos:
+            if estado["actual"] and (consulta or igualdad(t) or seguimiento(t, accion)):
+                destinos = (estado["actual"],)
+            elif (accion == "ficha" and not contiene(t, r"indicador|grafico|tasa|porcentaje|"
+                                                      r"que mide|explica\w*|modulo|ayuda|hola")
+                  and len(t.split()) > 2) or contiene(t, r"ejemplo de \w+|precio de\w*"):
+                return [reconducir(cat, estado, "externo", "")]
+            else:
+                return [orientar(cat)]
+    return [resolver(cat, estado, k, accion, t) for k in destinos]
 
 
 def responder(cat, mensaje, estado=None):
     if not isinstance(mensaje, str) or not mensaje.strip() or len(mensaje) > 700:
         raise ValueError("Escribe entre 1 y 700 caracteres.")
     nuevo = estado_nuevo(cat, estado)
+    if normalizar(mensaje) in ("reiniciar", "reinicia", "nueva conversacion", "empezar de cero"):
+        return {"respuestas": [orientar(cat)], "estado": estado_nuevo(cat, None)}
+    solicitudes = interpretar(cat, mensaje)
     respuestas = []
-    partes = list(dividir(cat, mensaje))
-    aludido = ""
-    for n, (t, destinos) in enumerate(partes):
-        razon = limite(t)
-        if razon:
-            ficha = next((cat.fichas[k] for k in destinos if k in cat.fichas), None)
-            aludido = ficha["id"] if ficha else ""
-            ficha = ficha or cat.fichas.get(nuevo["actual"]) or next(iter(cat.fichas.values()))
-            respuestas.append(bloque("Alcance del Oso", razon +
-                              f' Prueba «Dame un ejemplo de {ficha["nombre"]}».'))
-            continue
-        accion = intencion(t)
-        if not destinos and accion == "referencia" and "promedio" in t and n + 1 < len(partes):
-            if partes[n + 1][0] in ("meta", "la meta", "una meta"):
-                continue
-        if not destinos and accion == "referencia" and not nuevo["actual"]:
-            respuestas.append(bloque("Promedio y meta", CONCEPTOS))
-            continue
-        if not destinos and aludido and t in ("explica", "explicame", "explicame que mide",
-                                              "que mide", "que significa", "dame un ejemplo"):
-            destinos = [aludido]
-        aludido = ""
-        if (not destinos and accion == "ejemplo" and not nuevo["actual"]
-                and re.fullmatch(r"(?:dame|muestrame|ponme|quiero|ver) (?:un )?(?:ejemplo|ejercicio)", t)):
-            destinos = [next(iter(cat.fichas))]
-        if (not destinos and accion == "ficha" and "anterior" in t
-                and not contiene(t, "modulo|tema") and nuevo["actual"] in nuevo["ejercicios"]):
-            accion = "previo"
-        if not destinos and accion == "ficha" and contiene(t, "anterior|volver|regresa|vuelve|retoma"):
-            if not nuevo["anterior"]:
-                respuestas.append(orientar(cat, "Todavía no hay otro módulo. ¿Cuál abrimos?"))
-                continue
-            destinos = [nuevo["anterior"]]
-        if not destinos and accion == "ficha" and t in ("explica", "explicame", "que mide"):
-            if n + 1 < len(partes):
-                destinos = partes[n + 1][1]
-        if not destinos:
-            # Desconocer el tema pedido no es permiso para sustituirlo por el anterior.
-            complemento = re.search(r"\b(?:de|del|sobre|mide) (?:(?:el|la|los|las|un|una) )?(\w+)", t)
-            ajeno = complemento and complemento[1] not in {
-                "promedio", "media", "meta", "objetivo", "referencia", "indicador", "ejemplo",
-                "ejercicio", "anterior", "eso", "esto", "nuevo", "primero", "misma", "mismo",
-                "unidad", "base", "comparacion", "forma", "manera", "este", "ese",
-            }
-            if (not nuevo["actual"] or ajeno or
-                    (accion == "ficha" and t not in ("explica", "explicame", "que mide",
-                                                      "explicame que mide", "que significa",
-                                                      "explicalo", "como funciona"))):
-                respuestas.append(orientar(cat))
-                continue
-            destinos = [nuevo["actual"]]
-        for clave in destinos:
-            respuestas.append(resolver(cat, nuevo, clave, accion))
-    if not respuestas:
-        respuestas.append(orientar(cat))
-    return {"respuestas": respuestas, "estado": nuevo}
+    for i, pedido in enumerate(solicitudes):
+        anterior = solicitudes[i-1] if i else None
+        siguiente = solicitudes[i+1] if i+1 < len(solicitudes) else None
+        partes = atender(cat, nuevo, pedido, anterior, siguiente)
+        # Conservar en orden las explicaciones distintas, aunque compartan título.
+        for parte in partes:
+            if parte not in respuestas:
+                respuestas.append(parte)
+    return {"respuestas": respuestas or [orientar(cat)], "estado": nuevo}

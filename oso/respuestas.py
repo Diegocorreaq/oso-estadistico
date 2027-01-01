@@ -63,13 +63,19 @@ def explicar(ficha, accion):
     return bloque(titulo, f'{ficha["mide"]} Se expresa en {unidad}.\n{ficha["base"]}')
 
 
-def ejercicio(ficha, accion, memoria):
+def ejercicio(ficha, accion, memoria, elegido=None):
     clave = ficha["id"]
     ejemplos = ficha["ejemplos"]
     actual, previo = memoria.get(clave, [0, 0])
     indice = actual
-    if accion == "primero":
+    if elegido is not None:
+        indice = elegido
+    elif accion == "primero":
         indice = 0
+    elif accion == "segundo":
+        indice = 1
+    elif accion == "ultimo":
+        indice = len(ejemplos) - 1
     elif accion == "otro" and clave in memoria:
         indice = (actual + 1) % len(ejemplos)
     elif accion == "previo":

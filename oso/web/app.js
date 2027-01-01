@@ -64,7 +64,10 @@ function sugerir() {
   const panel = $("sugerencias");
   panel.replaceChildren();
   const modulo = catalogo.modulos.find(m => m.id === estado.actual);
-  if (!estado.actual) {
+  if (estado.oferta) {
+    panel.append(boton(estado.oferta[1] === "repite" ? "Retomar ejemplo" : "Ver ejemplo", "Sí"),
+                 boton("Explicar la base", "Mejor explícame eso"));
+  } else if (!estado.actual) {
     const primero = catalogo.modulos[0].indicadores[0].nombre;
     panel.append(boton("Ver un ejemplo", "Dame un ejemplo de " + primero.toLowerCase()),
                  boton("Promedio y meta", "¿En qué se diferencian el promedio y la meta?"));
